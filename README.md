@@ -115,7 +115,6 @@ You never lose a rank. Today's achievements are worth 5,315 points together, so 
 |---|---|---|
 | Popups | Animated, Plain or Off | Animated |
 | Widget (your rank under the prompt box) | On or Off | On |
-| Notifications (for a new rank or a 100-point achievement) | On or Off | Off |
 | Theme (the trophy case's colors) | Dark or Match Claude | Dark |
 
 ## Privacy
@@ -125,7 +124,6 @@ You never lose a rank. Today's achievements are worth 5,315 points together, so 
 - **What it sees:** what Claude Code tells it as you work, which is your prompts and slash commands, Claude's answers, and the tools Claude uses with their results. It checks them in memory, counts, and forgets them. All of it goes on unchanged.
 - **What it keeps:** numbers and dates, plus short lists such as the programming languages you've edited. To tell your skills, MCP servers, worktrees and dotfiles apart, it keeps a short hash of each, not the name. It never keeps prompts, answers, commands, code or paths. It's one file in `~/.claude/plugins/store`.
 - **Past sessions:** it reads Claude Code's session files in `~/.claude/projects` only if you type `/achievements scan` and say yes. The same goes for them: numbers and dates only.
-- **Notifications:** off until you switch them on. Then Claude Code shows one on your system for a new rank or a 100-point achievement (`$.ui.notify`). It names the achievement, its points and your rank, and nothing from your prompts, your files or Claude's answers. If you have set up `Notification` hooks, they get it too.
 - **How long:** until you run `/achievements reset`. If you stop using the mod, Claude Code deletes the file after about 30 days.
 - **See for yourself:** the code is in `hooks` and `src`, and `claude plugin validate .` in a copy of this repository lists every call it makes to Claude Code.
 

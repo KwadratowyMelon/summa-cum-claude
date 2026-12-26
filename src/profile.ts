@@ -21,8 +21,8 @@ export type Profile = {
 }
 
 /** What the person can choose in the trophy case. Saved as spelled here, so a choice is never reworded. */
-export type Options = { popups: 'Animated' | 'Plain' | 'Off'; widget: 'On' | 'Off'; notifications: 'On' | 'Off'; theme: 'Dark' | 'Match Claude' }
-const DEFAULTS: Options = { popups: 'Animated', widget: 'On', notifications: 'Off', theme: 'Dark' }
+export type Options = { popups: 'Animated' | 'Plain' | 'Off'; widget: 'On' | 'Off'; theme: 'Dark' | 'Match Claude' }
+const DEFAULTS: Options = { popups: 'Animated', widget: 'On', theme: 'Dark' }
 /** Each is saved as a set of one, which a session still on an older version leaves alone. */
 const OPTION = 'opt.'
 

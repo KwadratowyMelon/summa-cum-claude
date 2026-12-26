@@ -148,14 +148,6 @@ function announce($: EngineInterface, won: readonly string[], missed: readonly s
   })
 }
 
-/** For whoever switched them on: a notification from the system on a new rank or a 100-point unlock. Its text is made of names and
- * lines from the catalog, points and ranks, and nothing else. The app holds it back while the session is on screen. */
-function notify($: EngineInterface, won: readonly string[]): void {
-  if (!won.length || g.option('notifications') === 'Off') return
-  const { rank, worth } = cardOf(won, [], g.base.unlocked)
-  if (rank || worth >= 100) later(() => $.ui.notify(toastText(won, [], g.base.unlocked), { key: 'unlock', untilBack: true }))
-}
-
 /** Deletes it all but the options. Other open sessions find that out at their next save, and add only what they haven't saved yet. */
 function reset($: EngineInterface): Promise<unknown> {
   return inLine(async () => {
@@ -253,10 +245,8 @@ async function flush($: EngineInterface, claimsOnly: boolean): Promise<void> {
     const stored = merge(g.base, snap)
     const done = await $.store.set(PROFILE, stored, { ifVersion: g.version })
     if (done.isSet) {
-      const won = Object.keys(stored.unlocked).filter(id => !(id in g.base.unlocked))
       const toast = g.commit(stored, snap, done.version, Date.now())
       if (toast) announce($, toast.won, toast.missed)
-      notify($, won)
       redraw($)
       return
     }

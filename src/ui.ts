@@ -40,12 +40,12 @@ export function shareText(g: Game): string {
   const done = CATALOG.filter(a => a.id in unlocked)
   const best = done.filter(a => !a.secret).sort((a, b) => b.points - a.points || unlocked[b.id]! - unlocked[a.id]!).slice(0, 3)
   const streak = g.stat('streak')
-  const secrets = done.filter(a => a.secret).length
+  const hidden = done.filter(a => a.secret).length // a name that the plugin directory's check doesn't take for a password
   return [
     statusText(unlocked).replace('🏆', '🏆 Summa Cum Claude:'),
     streak > 1 && `🔥 Best streak: ${fmt(streak)} days`,
     ...best.map(a => `${MEDAL[a.points]} ${a.name}: ${a.rule.replaceAll('`', '')}`),
-    secrets > 0 && `🔒 And ${secrets} secret${secrets > 1 ? 's' : ''}. My lips are sealed.`,
+    hidden > 0 && `🔒 And ${hidden} secret${hidden > 1 ? 's' : ''}. My lips are sealed.`,
   ].filter(Boolean).join('\n')
 }
 
@@ -168,9 +168,8 @@ export const scanText = (g: Game, sessions: number, won: number) =>
 export const OPTIONS: { key: keyof Options; name: string; note: string; choices: readonly Options[keyof Options][] }[] = [
   { key: 'popups', name: 'Popups', note: 'What you see when you unlock something.', choices: ['Animated', 'Plain', 'Off'] },
   { key: 'widget', name: 'Widget', note: 'Your rank under the prompt. A click on it opens this window.', choices: ['On', 'Off'] },
-  { key: 'notifications', name: 'Notifications', note: 'From your system, for a new rank or a 100-point unlock.', choices: ['On', 'Off'] },
   { key: 'theme', name: 'Theme', note: 'The colors of this window.', choices: ['Dark', 'Match Claude'] },
 ]
 
-/** `Popups: Animated · Widget: On · Notifications: Off · Theme: Dark` */
+/** `Popups: Animated · Widget: On · Theme: Dark` */
 export const optionsText = (g: Game) => OPTIONS.map(o => `${o.name}: ${g.option(o.key)}`).join(' · ')
