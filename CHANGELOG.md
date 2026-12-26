@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1 (2026-12-26)
+
+- Quiet in cloud sessions. Those start from nothing every time, so trophies wouldn't last there.
+
 ## 0.1.0 (2026-12-26)
 
 The first version. It needs Claude Code 2.1.337 or newer.

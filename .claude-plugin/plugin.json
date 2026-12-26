@@ -1,11 +1,14 @@
 {
   "name": "achievements",
   "displayName": "Achievements",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Game-style achievements for Claude Code: unlock popups, points and ranks, counted on your machine.",
   "author": { "name": "KwadratowyMelon" },
   "homepage": "https://github.com/KwadratowyMelon/summa-cum-claude",
   "repository": "https://github.com/KwadratowyMelon/summa-cum-claude",
+  "documentationUrl": "https://github.com/KwadratowyMelon/summa-cum-claude#readme",
+  "supportUrl": "https://github.com/KwadratowyMelon/summa-cum-claude/issues",
+  "privacyPolicyUrl": "https://github.com/KwadratowyMelon/summa-cum-claude#privacy",
   "license": "MIT",
   "keywords": ["achievements", "trophies", "gamification", "fun", "mod"],
   "engines": { "claude-code": ">=2.1.337" }

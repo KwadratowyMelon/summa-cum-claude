@@ -38,6 +38,15 @@ Once is enough: the terminal, the desktop app and VS Code share it. A session th
 
 **Been using Claude Code for a while?** Type `/achievements scan`, say yes, and your past sessions count too.
 
+## Try it
+
+Each of these earns you 10 points the first time:
+
+- **Say hi.** Any first prompt will do. That's 👽 First Contact.
+- **Tell Claude "commit this".** Its first commit for you is 💍 Commitment.
+- **Type `/achievements`.** The trophy case opens, and looking at it is worth 🏆 Trophy Room.
+- **Type `/achievements share`.** You get a trophy card to paste anywhere, and 😏 Humble Brag for it.
+
 ## What you get
 
 - **A popup** when you earn something. It stays for ten seconds, never takes your keyboard, and a click sends it away.
@@ -116,6 +125,7 @@ You never lose a rank. Today's achievements are worth 5,315 points together, so 
 - **What it sees:** what Claude Code tells it as you work, which is your prompts, Claude's answers, and the tools Claude uses with their results. It checks them in memory, counts, and forgets them.
 - **What it keeps:** numbers and dates, plus short lists such as the programming languages you've edited. To tell your skills, MCP servers, worktrees and dotfiles apart, it keeps a short hash of each, not the name. It never keeps prompts, answers, commands, code or paths. It's one file in `~/.claude/plugins/store`.
 - **Past sessions:** it reads those only if you type `/achievements scan` and say yes. The same goes for them: numbers and dates only.
+- **How long:** until you run `/achievements reset`. If you stop using the mod, Claude Code deletes the file after about 30 days.
 - **See for yourself:** the code is in `hooks` and `src`, and `claude plugin validate .` in a copy of this repository lists every call it makes to Claude Code.
 
 ## Questions
@@ -126,8 +136,11 @@ No. Claude never waits for it. It counts in memory and saves about once a turn, 
 **Does it cost tokens?**
 No. It adds nothing to what Claude reads.
 
+**Nothing pops up. What now?**
+Type `/achievements options` and see if popups are on, then `/achievements replay` for your latest one. If Claude Code doesn't know these commands, type `/reload-plugins` or start a new session. Still unknown? `claude --version` has to say 2.1.337 or newer, and `/plugin` tells you on its **Errors** tab what went wrong.
+
 **Where does it work?**
-In a terminal, in the desktop app's Code tab and in VS Code. Cloud sessions and the desktop app's WSL and SSH sessions don't load plugins from your computer.
+In a terminal, in the desktop app's Code tab and in VS Code. The desktop app's WSL and SSH sessions don't load plugins from your computer. Cloud sessions start from nothing every time, so trophies wouldn't last there and the mod keeps quiet.
 So far it has been tried on Windows, in a terminal and the desktop app, and in a terminal on Linux. macOS and VS Code should be no different. If something looks off there, please say so.
 
 **I don't write to Claude in English.**
@@ -140,11 +153,13 @@ Not yet. Each computer keeps its own.
 `claude plugin update achievements@summa-cum-claude`. Or let it happen by itself: `/plugin`, **Marketplaces** tab, `summa-cum-claude`, turn on auto-update. Your trophies stay either way. [What's new](CHANGELOG.md)
 
 **How do I remove it?**
-`claude plugin uninstall achievements`. Your trophies wait in their file in case you come back. To delete those too, run `/achievements reset` first.
+`claude plugin uninstall achievements`. Your trophies wait in their file for about 30 days in case you come back. To delete them right away, run `/achievements reset` first.
 
 ## Ideas and bugs
 
 [Open an issue](https://github.com/KwadratowyMelon/summa-cum-claude/issues). A good idea for an achievement has a name you'd want to screenshot.
+
+Found a security problem? Please [report it privately](https://github.com/KwadratowyMelon/summa-cum-claude/security/advisories/new).
 
 To try a change, `claude --plugin-dir .` runs the mod from this folder and `claude plugin test .` runs its tests.
 

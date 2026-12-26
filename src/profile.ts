@@ -5,7 +5,7 @@ import { BY_ID, BY_STAT, CATALOG, FAMILIES, points, type Achievement, type View 
 import { scratch, type Scratch, type Tally } from './track'
 
 export const KEY = 'profile'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 /** How long a toast stays up. Also how long after an Enter the person is taken to be there, so they see the next one. */
 export const TOAST_MS = 10_000
 

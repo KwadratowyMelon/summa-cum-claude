@@ -34,6 +34,8 @@ let isCaseOpen = false
 let shelf: Shelf = { tab: 0 }
 /** Past sessions are being counted. */
 let isScanning = false
+/** In a cloud session, which starts from nothing every time: trophies wouldn't last, so nothing counts and nothing shows. */
+let isCloud = false
 
 /** The popup on its way up or on screen. `isUp` once the surface has said that it plays it. */
 let popup: { key: string; card: Card; until: number; isUp: boolean } | undefined
@@ -232,6 +234,7 @@ async function refresh($: $): Promise<boolean> {
  * still holds the version read; on a miss, reads what other sessions saved and merges again.
  */
 async function flush($: $, claimsOnly: boolean): Promise<void> {
+  if (isCloud) return
   if (g.version < 0) await load($)
   const isHere = g.isHere(Date.now())
   if (isHere && !(await refresh($))) return // another session's unlock may be waiting to be seen
@@ -265,6 +268,7 @@ async function endTurn($: $): Promise<unknown> {
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    inLine(async () => (isCloud = (await $.env.get('CLAUDE_CODE_REMOTE')) === 'true')).catch(() => {}) // before the first save
     await $.command.register({ name: 'achievements', description: 'Your trophies: rank, points and what is next', argumentHint: '[stats | options | share | spoilers | replay | scan | reset]', immediate: true })
     const r = await next(e)
     if (e.surface === 'terminal') hasStage ??= false // one with room for popups has asked for its drawing by now
@@ -332,6 +336,7 @@ export const register: Register = on => {
 
   on('command.run', { command: 'achievements' }, async ($, e) => {
     const answer = (text: string) => ({ text, isTextDisplayOnly: true as const })
+    if (isCloud) return answer('Cloud sessions start from nothing every time, so your trophies would not last here. Achievements count on your own computer.')
     const ask = e.args.trim().toLowerCase()
     if (ask === 'share') return answer(`${(await share($)) ? 'Copied, so paste it anywhere:\n\n' : ''}${shareText(g)}`)
     if (ask === 'spoilers') {

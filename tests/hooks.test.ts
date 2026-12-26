@@ -46,6 +46,7 @@ function world(on: On, seed?: Partial<Profile>) {
     reads: 0,
     transcriptPath: `${SESSIONS}\\repo\\now.jsonl`,
     plugins: [] as { name: string; scope: string; state: string }[],
+    env: {} as Record<string, string>,
     usage: { startedAt: 0, context: { window: 200_000, percent: 12 }, rateLimits: [], cost: { usd: 0 } } as SessionUsage,
     turns: 7,
     /** While set, store writes wait for it. */
@@ -94,6 +95,7 @@ function world(on: On, seed?: Partial<Profile>) {
   })
   on('ui.log', (_, e) => (w.logs.push(e.text), { value: undefined }))
   on('session.info', () => ({ value: { transcriptPath: w.transcriptPath } as SessionInfo }))
+  on('env.get', (_, e) => ({ value: w.env[e.name] }))
   on('fs.list', (_, e) => {
     const entries: FsEntry[] = []
     for (const [path, text] of Object.entries(w.files)) {
@@ -284,6 +286,24 @@ test('an unlock you may have missed comes back at your next Enter, in any sessio
   await clock.settle()
   expect(w.toasts).toHaveLength(2)
   expect(w.writes).toBe(writes + 1) // nothing to show, so nothing to write
+})
+
+test('a cloud session, which keeps nothing: no popup, no widget, nothing saved, and /achievements says why', async ($, on) => {
+  const w = world(on)
+  w.env.CLAUDE_CODE_REMOTE = 'true'
+  const clock = mock.clock(on)
+  await $.session.start(START)
+  expect(await $.prompt.submit({ ...PROMPT, text: 'hi' })).toEqual({ text: 'hi' })
+  await $.turn.complete({ ...TURN, answer: 'Hello!' })
+  await clock.settle()
+  for (const args of ['', 'stats', 'scan', 'reset', 'replay']) {
+    const r = await $.command.run({ command: 'achievements', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 120 } })
+    expect(r.text).toMatch(/^Cloud sessions start from nothing/)
+  }
+  await $.session.end({ ...END, reason: 'other' })
+  await clock.advance(STAGE_MS)
+
+  expect([w.toasts, w.statuses.filter(Boolean), w.opened, w.asked, w.writes, w.store.size]).toEqual([[], [], [], [], 0, 0])
 })
 
 test('/exit leaves what you may have missed for the next session', async ($, on) => {
