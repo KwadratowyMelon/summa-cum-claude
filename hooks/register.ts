@@ -148,7 +148,8 @@ function announce($: EngineInterface, won: readonly string[], missed: readonly s
   })
 }
 
-/** For whoever switched them on: a notification from the system on a new rank or a 100-point unlock. The app holds it back while the session is on screen. */
+/** For whoever switched them on: a notification from the system on a new rank or a 100-point unlock. Its text is made of names and
+ * lines from the catalog, points and ranks, and nothing else. The app holds it back while the session is on screen. */
 function notify($: EngineInterface, won: readonly string[]): void {
   if (!won.length || g.option('notifications') === 'Off') return
   const { rank, worth } = cardOf(won, [], g.base.unlocked)

@@ -80,7 +80,7 @@ The popup is a card in the desktop app and in a terminal's full-window layout (`
 | 🎮 **Git Gud** | 2,500 commits. *You did. You got gud.* | 100 |
 | 👑 **Completionist** | Unlock every non-secret achievement. *Now go outside.* | 100 |
 
-All 201 are in [ACHIEVEMENTS.md](ACHIEVEMENTS.md). **Spoilers:** that list gives away the secret ones too.
+All 201 are in [ACHIEVEMENTS.md](https://github.com/KwadratowyMelon/summa-cum-claude/blob/main/ACHIEVEMENTS.md). **Spoilers:** that list gives away the secret ones too.
 
 ## Ranks
 
@@ -125,6 +125,7 @@ You never lose a rank. Today's achievements are worth 5,315 points together, so 
 - **What it sees:** what Claude Code tells it as you work, which is your prompts and slash commands, Claude's answers, and the tools Claude uses with their results. It checks them in memory, counts, and forgets them. All of it goes on unchanged.
 - **What it keeps:** numbers and dates, plus short lists such as the programming languages you've edited. To tell your skills, MCP servers, worktrees and dotfiles apart, it keeps a short hash of each, not the name. It never keeps prompts, answers, commands, code or paths. It's one file in `~/.claude/plugins/store`.
 - **Past sessions:** it reads Claude Code's session files in `~/.claude/projects` only if you type `/achievements scan` and say yes. The same goes for them: numbers and dates only.
+- **Notifications:** off until you switch them on. Then Claude Code shows one on your system for a new rank or a 100-point achievement (`$.ui.notify`). It names the achievement, its points and your rank, and nothing from your prompts, your files or Claude's answers. If you have set up `Notification` hooks, they get it too.
 - **How long:** until you run `/achievements reset`. If you stop using the mod, Claude Code deletes the file after about 30 days.
 - **See for yourself:** the code is in `hooks` and `src`, and `claude plugin validate .` in a copy of this repository lists every call it makes to Claude Code.
 
