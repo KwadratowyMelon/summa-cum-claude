@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2 (2026-12-26)
+
+- A slash command counts as it starts, not once it's over. If its panel stays open, as with `/help`, a plain toast comes up on top of it.
+- The README says which files `/achievements scan` reads.
+- In Claude's plugin directory the mod comes without system notifications for now.
+- Tidied up inside for Claude's plugin directory.
+
 ## 0.1.1 (2026-12-26)
 
 - Quiet in cloud sessions. Those start from nothing every time, so trophies wouldn't last there.
