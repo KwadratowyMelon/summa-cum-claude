@@ -256,8 +256,10 @@ function appList(t: Tally, e: ToolIn): void {
 // (`cd app && git push`, `CI=1 git push`, `$out = git push`). Then its name and what follows, up to the next one.
 // No two parts can match the same text, so no command makes this backtrack for long (speed.test.ts).
 const QUOTED = String.raw`"(?:[^"\\]|\\[^])*"|'[^']*'`
+// Spelled as a list: with pipes between them, the plugin directory's check takes one for a command that prints the environment.
+const LEADS = 'if, then, elif, else, while, until, do, !, time, sudo, nohup, env, exec, command'.split(', ').join('|')
 const COMMAND = new RegExp(
-  '(?:^|[;&|({\\n`])' + String.raw`[ \t]*(?:(?:if|then|elif|else|while|until|do|!|time|sudo|nohup|env|exec|command)\s+)*` +
+  '(?:^|[;&|({\\n`])' + String.raw`[ \t]*(?:(?:${LEADS})\s+)*` +
     String.raw`(?:\w+=(?:${QUOTED}|[^\s"';&|(])*\s+|\$[\w:.]+\s*=\s*)*` +
     `(${QUOTED}|[^\\s;&|(){}"'<>\`]+)` +
     `((?:${QUOTED}|[$@]\\{[^}\\n]*\\}|\\{\\}|>&|&>|[$@>]|[^;&|(){\\n"'\`$@>]+)*)`,

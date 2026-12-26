@@ -535,7 +535,7 @@ test('/achievements opens the trophy case, or prints it where nothing can draw o
   await clock.settle()
 
   const run = () => $.command.run({ command: 'achievements', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 80 } })
-  expect(await run()).toEqual({ text: `🏆 Bronze · 40 pts · 4/${CATALOG.length} · next: Silver at 250`, isTextDisplayOnly: true }) // Trophy Room
+  expect(await run()).toEqual({ text: `🏆 Bronze · 50 pts · 5/${CATALOG.length} · next: Silver at 250`, isTextDisplayOnly: true }) // Command Performance and Trophy Room
   expect(w.opened).toEqual(['achievements'])
 
   for (const hasPanes of [undefined, false]) {
@@ -582,11 +582,11 @@ test('the trophy card goes to the clipboard, from its button and from /achieveme
   w.clipboard = undefined
   const r = await $.command.run(achievements('share'))
   expect(r.text).toBe(`Copied, so paste it anywhere:\n\n${w.clipboard}`)
-  expect(w.clipboard).toContain(card('Bronze · 40 pts · 4'))
+  expect(w.clipboard).toContain(card('Bronze · 50 pts · 5') + 'Command Performance')
 
   w.hasClipboard = false
   const printed = await $.command.run(achievements(' Share '))
-  expect(printed.text).toBe(w.clipboard!.replace('40 pts · 4/', '50 pts · 5/').replace('🥉 Humble Brag', '🥉 Command Performance: Run your first slash command\n🥉 Humble Brag').split('\n').slice(0, 4).join('\n'))
+  expect(printed.text).toBe(w.clipboard!)
   await ui.press({ key: 'share' })
   expect((await ui.find({ key: 'share' }))!.text).toBe('No clipboard here')
   expect(w.toasts.at(-1)).toBe('No clipboard here. /achievements share prints it instead.')
@@ -756,8 +756,7 @@ test('/achievements reset asks first, then deletes everything but the options', 
 
   expect((await $.command.run(achievements('reset'))).text).toBe('All gone. A fresh start, back at Bronze.')
   await clock.settle()
-  expect(w.profile().stats).toMatchObject({ sessions: 1 })
-  expect(w.profile().stats.prompts).toBeUndefined()
+  expect(w.profile().stats).toEqual({ sessions: 1 })
   expect(w.profile().sets).toEqual({ 'opt.widget': ['Off'] })
   expect(w.profile().unlocked).toHaveProperty('achievement-unlocked')
   expect(w.profile().unlocked).not.toHaveProperty('first-contact')
@@ -893,7 +892,7 @@ test('a scan adds nothing once its starting point is gone, and the next one is r
     w.said = 'Delete everything'
     expect((await $.command.run(achievements('reset'))).text).toMatch(/^All gone/)
   })).toBe(NOT_NOW)
-  expect(w.profile().stats).toEqual({ sessions: 1, commands: expect.any(Number) })
+  expect(w.profile().stats).toEqual({ sessions: 1 })
   // Another session has counted them.
   const put = (value: unknown) => w.store.set('profile', { value, version: w.store.get('profile')!.version + 1 })
   expect(await scanWhile(() => put({ ...w.profile(), stats: { ...w.profile().stats, prompts: 8, scans: 1 } }))).toBe(NOT_NOW)

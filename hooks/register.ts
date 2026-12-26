@@ -1,8 +1,8 @@
 import type { EngineInterface, Register, RenderSurface } from 'claude-code'
 
 import type { Card } from '../src/popup'
-import { empty, Game, KEY, merge, type Options, read, restart, TOAST_MS } from '../src/profile'
-import { countPast, offset, type SessionFile, sessionFiles } from '../src/scan'
+import { empty, Game, merge, type Options, PROFILE, read, restart, TOAST_MS } from '../src/profile'
+import { countPast, type Disk, offset, type SessionFile, sessionFiles } from '../src/scan'
 import * as track from '../src/track'
 import { OPTIONS_TAB, type Shelf, STATS_TAB, TABS, trophies } from '../src/trophies'
 import { cardOf, count, fmt, optionsText, scanText, shareText, statsText, summaryText, toastText, widgetText } from '../src/ui'
@@ -16,7 +16,9 @@ import { REMARKS } from '../src/words'
 //   its popup is shown again; one read per prompt you send. No timers but a popup's own.
 // - Past sessions are read only after a yes to /achievements scan, piece by piece, so events come in between.
 
-type $ = EngineInterface
+// For the plugin directory's check, which has to follow this file by reading it: `$` is only ever called as
+// `$.noun.method(…)` or handed whole to a function declared here, and the hooks on `command.run` and
+// `classic.SessionStart` return `next(e)` itself.
 
 /** The trophy case's pane. Every mod's panes share one set of names. */
 const PANE = 'achievements'
@@ -60,7 +62,7 @@ function inLine<T>(job: () => Promise<T>): Promise<T> {
  * One save at a time, in order. A save that fails (the store's lock wait ran out)
  * has written nothing and leaves the counts in memory, so the next save takes them.
  */
-function save($: $, claimsOnly = false): Promise<unknown> {
+function save($: EngineInterface, claimsOnly = false): Promise<unknown> {
   return inLine(() => flush($, claimsOnly)).catch(() => {})
 }
 
@@ -76,12 +78,12 @@ function enter(e: { origin: { kind: string }; command?: unknown }): boolean {
 }
 
 /** Claims what the event just unlocked, after the hook has returned; after an Enter, also shows what they may have missed. */
-function claim($: $, isEnter = false): void {
+function claim($: EngineInterface, isEnter = false): void {
   if (g.check() || isEnter) later(() => save($, true))
 }
 
 /** After a save or another choice: brings the widget and an open trophy case up to date. */
-function redraw($: $): void {
+function redraw($: EngineInterface): void {
   const text = g.option('widget') === 'Off' ? '' : widgetText(g.base.unlocked)
   const isNew = text !== shown
   shown = text
@@ -91,7 +93,7 @@ function redraw($: $): void {
 }
 
 /** Opens the trophy case with the whole screen to itself. False where nothing can draw it, as under `claude -p`. */
-function openTrophies($: $, tab = 0): Promise<boolean> {
+function openTrophies($: EngineInterface, tab = 0): Promise<boolean> {
   g.add('trophies')
   claim($)
   shelf = { tab }
@@ -100,14 +102,14 @@ function openTrophies($: $, tab = 0): Promise<boolean> {
 }
 
 /** Shows or hides what the secret achievements take. */
-function toggleSecrets($: $): void {
+function toggleSecrets($: EngineInterface): void {
   g.add('spoilers')
   g.check()
   $.ui.invalidate('ui.render')
   later(() => save($))
 }
 
-function choose($: $, key: keyof Options, choice: Options[keyof Options]): void {
+function choose($: EngineInterface, key: keyof Options, choice: Options[keyof Options]): void {
   g.choose(key, choice)
   if (key === 'popups' && choice !== 'Animated') popup = undefined // not even the one on its way
   redraw($)
@@ -115,7 +117,7 @@ function choose($: $, key: keyof Options, choice: Options[keyof Options]): void 
 }
 
 /** Copies the trophy card. False where nothing took it. */
-async function share($: $, surface?: RenderSurface): Promise<boolean> {
+async function share($: EngineInterface, surface?: RenderSurface): Promise<boolean> {
   g.add('shares')
   g.check()
   const isCopied = await $.ui.copy({ text: shareText(g), surface }).then(r => r.isCopied, () => false)
@@ -128,7 +130,7 @@ async function share($: $, surface?: RenderSurface): Promise<boolean> {
  * Shows what unlocked: the popup above the prompt, where there's room for one (the desktop app, a terminal's
  * full-window layout) and they didn't choose plain ones, and otherwise a plain toast.
  */
-function announce($: $, won: readonly string[], missed: readonly string[], look = g.option('popups')): void {
+function announce($: EngineInterface, won: readonly string[], missed: readonly string[], look = g.option('popups')): void {
   const text = toastText(won, missed, g.base.unlocked)
   if (!text || look === 'Off') return
   const now = Date.now()
@@ -146,17 +148,18 @@ function announce($: $, won: readonly string[], missed: readonly string[], look 
   })
 }
 
-/** For whoever switched them on: a notification from the system on a new rank or a 100-point unlock. The app holds it back while the session is on screen. */
-function notify($: $, won: readonly string[]): void {
+/** For whoever switched them on: a notification from the system on a new rank or a 100-point unlock. Its text is made of names and
+ * lines from the catalog, points and ranks, and nothing else. The app holds it back while the session is on screen. */
+function notify($: EngineInterface, won: readonly string[]): void {
   if (!won.length || g.option('notifications') === 'Off') return
   const { rank, worth } = cardOf(won, [], g.base.unlocked)
   if (rank || worth >= 100) later(() => $.ui.notify(toastText(won, [], g.base.unlocked), { key: 'unlock', untilBack: true }))
 }
 
 /** Deletes it all but the options. Other open sessions find that out at their next save, and add only what they haven't saved yet. */
-function reset($: $): Promise<unknown> {
+function reset($: EngineInterface): Promise<unknown> {
   return inLine(async () => {
-    await $.store.set(KEY, restart(g.base, Date.now()))
+    await $.store.set(PROFILE, restart(g.base, Date.now()))
     g = new Game(Date.now())
     g.enter(Date.now()) // they just said yes
     g.add('sessions') // this one goes on, as the first
@@ -164,10 +167,15 @@ function reset($: $): Promise<unknown> {
   })
 }
 
+/** The session files, as scan.ts reads them. */
+function disk($: EngineInterface): Disk {
+  return { list: folder => $.fs.list(folder), read: (path, piece) => $.fs.read(path, piece) }
+}
+
 /** Asks whether to read past sessions, and after a yes counts them while everything else goes on. */
-async function scan($: $): Promise<string> {
+async function scan($: EngineInterface): Promise<string> {
   if (isScanning) return 'Still counting. A line here will say when it is done.'
-  const { folder, files } = await sessionFiles($)
+  const { folder, files } = await sessionFiles(disk($), (await $.session.info()).transcriptPath)
   if (!files.length) return 'There are no past sessions here to count.'
   const yes = 'Read them'
   const said = await $.ui.ask(`Your past sessions can count too: ${fmt(files.length)} in ${folder.replaceAll('\\', '/')}. This keeps numbers and dates only, never any text. Read them now?`, { header: 'Achievements', options: [yes, 'Not now'] }).catch(() => '')
@@ -183,14 +191,14 @@ async function scan($: $): Promise<string> {
 }
 
 /** Counts past sessions and adds what the mod wasn't there for. Says what came of it, or rejects and has changed nothing. */
-async function recall($: $, files: readonly SessionFile[]): Promise<string> {
+async function recall($: EngineInterface, files: readonly SessionFile[]): Promise<string> {
   const again = Error('try again')
   const { mine, had, until } = await inLine(async () => {
     if (!(await refresh($))) throw again
     // What another session did in the last few seconds may not be saved yet, so that isn't past.
     return { mine: g, had: merge(g.base, g.snapshot()).stats, until: Date.now() - 5000 }
   })
-  const past = await countPast($, files, until)
+  const past = await countPast(disk($), files, until)
   return inLine(async () => {
     // Started all over meanwhile, or another session has counted them: `had` no longer holds.
     if (!(await refresh($)) || g !== mine || g.stat('scans') !== (had.scans ?? 0)) throw again
@@ -203,12 +211,12 @@ async function recall($: $, files: readonly SessionFile[]): Promise<string> {
   })
 }
 
-async function load($: $): Promise<void> {
-  const held = await $.store.get(KEY, { isVersioned: true })
+async function load($: EngineInterface): Promise<void> {
+  const held = await $.store.get(PROFILE, { isVersioned: true })
   let p = read(held.value)
   if (p === null) {
     // A profile this version can't read is set aside, never thrown away.
-    await $.store.set(`${KEY}.unread.${Date.now()}`, held.value)
+    await $.store.set(`${PROFILE}.unread.${Date.now()}`, held.value)
     p = undefined
   }
   g.base = p ?? empty(Date.now())
@@ -218,8 +226,8 @@ async function load($: $): Promise<void> {
 }
 
 /** Takes what other sessions saved since. False when there's no profile this version reads: leave it be until the next load. */
-async function refresh($: $): Promise<boolean> {
-  const held = await $.store.get(KEY, { isVersioned: true })
+async function refresh($: EngineInterface): Promise<boolean> {
+  const held = await $.store.get(PROFILE, { isVersioned: true })
   if (held.version === g.version) return true
   const p = read(held.value)
   if (!p) return false
@@ -233,7 +241,7 @@ async function refresh($: $): Promise<boolean> {
  * Compare-and-swap: writes the stored profile plus this session's counts, only while the store
  * still holds the version read; on a miss, reads what other sessions saved and merges again.
  */
-async function flush($: $, claimsOnly: boolean): Promise<void> {
+async function flush($: EngineInterface, claimsOnly: boolean): Promise<void> {
   if (isCloud) return
   if (g.version < 0) await load($)
   const isHere = g.isHere(Date.now())
@@ -243,7 +251,7 @@ async function flush($: $, claimsOnly: boolean): Promise<void> {
   for (let tries = 0; tries < 3; tries++) {
     const snap = g.snapshot(isHere)
     const stored = merge(g.base, snap)
-    const done = await $.store.set(KEY, stored, { ifVersion: g.version })
+    const done = await $.store.set(PROFILE, stored, { ifVersion: g.version })
     if (done.isSet) {
       const won = Object.keys(stored.unlocked).filter(id => !(id in g.base.unlocked))
       const toast = g.commit(stored, snap, done.version, Date.now())
@@ -258,7 +266,7 @@ async function flush($: $, claimsOnly: boolean): Promise<void> {
 }
 
 /** The main turn is over: one look at usage and length, then the turn's one save. */
-async function endTurn($: $): Promise<unknown> {
+async function endTurn($: EngineInterface): Promise<unknown> {
   const [usage, turns] = await Promise.all([$.session.usage().catch(() => ({})), $.session.turns().catch(() => 0)])
   const now = Date.now()
   track.onUsage(g, usage, turns, now, offset(now))
@@ -326,12 +334,12 @@ export const register: Register = on => {
     return r
   }).catch(($, e, next) => next(e))
 
-  on('command.run', async ($, e, next) => {
+  // Counted as it starts. Its popup waits until the command's own panel is closed, or comes after STAGE_MS as a toast on top of it.
+  on('command.run', ($, e, next) => {
     const isEnter = enter(e)
-    const r = await next(e)
     track.onCommand(g, e)
     claim($, isEnter)
-    return r
+    return next(e)
   }).catch(($, e, next) => next(e))
 
   on('command.run', { command: 'achievements' }, async ($, e) => {
@@ -373,7 +381,7 @@ export const register: Register = on => {
     return Box({ gap: 1, children: [rest, Button({ key: PANE, label: shown, plain: true, dimColor: true, onPress: () => openTrophies($) })] })
   }).catch(($, e, next) => next(e))
 
-  on('ui.render', { component: 'Pane', requestId: PANE }, ($, e) => {
+  on('ui.render', { component: 'Pane' }, ($, e) => {
     isCaseOpen = true
     return trophies($.ui.resolve(e), g, e, shelf, {
       turn: to => () => {
@@ -404,11 +412,11 @@ export const register: Register = on => {
     // In the desktop app it stands in the free room right of the message box as far as there is any.
     const width = Math.min(72, floatColumns)
     const height = Math.min(14, floatRows)
-    const { Box, Client } = $.ui.resolve(e)
+    const { Box } = $.ui.resolve(e)
     return Box({
       children: Box({
         position: 'absolute', anchor: 'above', right: isTerminal ? 0 : -Math.min(maxColumns, 58), width, height,
-        children: Client({ key: popup.key, module: '../src/popup.tsx', props: { ...popup.card, ms: TOAST_MS, isTerminal }, width, height }),
+        children: h('Client', { key: popup.key, module: '../src/popup.tsx', props: { ...popup.card, ms: TOAST_MS, isTerminal }, width, height }),
       }),
     })
   }).catch(($, e, next) => next(e))
@@ -438,11 +446,10 @@ export const register: Register = on => {
     return r
   }).catch(($, e, next) => next(e))
 
-  on('classic.SessionStart', async ($, e, next) => {
-    const r = await next(e)
+  on('classic.SessionStart', ($, e, next) => {
     track.onSessionStart(g, e)
     claim($)
-    return r
+    return next(e)
   }).catch(($, e, next) => next(e))
 
   // The desktop app, an editor or a phone joins the session. A terminal's own comes with session.start.

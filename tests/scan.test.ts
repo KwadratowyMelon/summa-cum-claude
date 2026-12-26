@@ -1,12 +1,14 @@
 // Past sessions: files as Claude Code writes them, held in memory, and the counts that come out of them. Pure: the
 // engine is only a folder to read. What /achievements scan does with the counts is in hooks.test.ts.
 
-import type { EngineInterface, FsEntry } from 'claude-code'
+import type { FsEntry } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
 import { countPast, sessionFiles } from '../src/scan'
 
 const ROOT = 'C:\\Users\\me\\.claude\\projects'
+/** Where this session's own file is. */
+const NOW = `${ROOT}\\repo\\now.jsonl`
 const MINUTE = 60 // seconds, as all times here
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
@@ -47,7 +49,7 @@ type Files = Record<string, (object | string)[]>
 const encoder = new TextEncoder()
 
 /** A folder of sessions: each file by its path, as rows or as text that stands there. The later one in the list is the newer one. */
-function disk(files: Files, { transcriptPath = `${ROOT}\\repo\\now.jsonl`, isBroken = (_: string): boolean => false } = {}) {
+function disk(files: Files, { isBroken = (_: string): boolean => false } = {}) {
   const held = Object.entries(files).map(([path, rows], i) => ({ path: `${ROOT}/${path}`, at: i, bytes: encoder.encode(rows.map(r => (typeof r === 'string' ? r : JSON.stringify(r))).join('\n')) }))
   const reads: number[] = []
   const list = async (folder: string): Promise<FsEntry[]> => {
@@ -65,12 +67,12 @@ function disk(files: Files, { transcriptPath = `${ROOT}\\repo\\now.jsonl`, isBro
     if (isBroken(path)) throw Error('EACCES')
     return new TextDecoder().decode(held.find(f => f.path === path)!.bytes.slice(offset, offset + length))
   }
-  return { $: { session: { info: async () => ({ transcriptPath }) }, fs: { list, read } } as unknown as EngineInterface, reads }
+  return { list, read, reads }
 }
 
 /** What the scan makes of these files, read `at` seconds after START. */
 async function count(files: Files, at = 30 * DAY, on = disk(files)) {
-  const { delta, base } = await countPast(on.$, (await sessionFiles(on.$)).files, START + at * 1000)
+  const { delta, base } = await countPast(on, (await sessionFiles(on, NOW)).files, START + at * 1000)
   return { ...delta, since: base.meta.installedAt }
 }
 
@@ -316,11 +318,11 @@ test('days count wherever they lie, by the local clock', async () => {
 
 test('the files: every project’s sessions, the oldest first, and only where Claude Code keeps them', async () => {
   const files: Files = { 'repo/2.jsonl': ['x'], 'other/1.jsonl': ['x', 'y'], 'repo/2/subagents/agent-a.jsonl': ['x'], 'repo/memory/MEMORY.md': ['x'], 'repo/notes.txt': ['x'], 'loose.jsonl': ['x'], 'repo/3.jsonl': ['x'] }
-  const found = await sessionFiles(disk(files).$)
+  const found = await sessionFiles(disk(files), NOW)
   expect(found.folder).toBe(ROOT)
   expect(found.files).toEqual([{ path: `${ROOT}/repo/2.jsonl`, size: 1, mtimeMs: 0 }, { path: `${ROOT}/other/1.jsonl`, size: 3, mtimeMs: 1 }, { path: `${ROOT}/repo/3.jsonl`, size: 1, mtimeMs: 6 }])
   // This session leaves none here, or they lie somewhere else.
-  for (const transcriptPath of ['', 'now.jsonl', 'C:\\Users\\me\\Desktop\\now.jsonl', '/home/me/projects.jsonl']) expect(await sessionFiles(disk(files, { transcriptPath }).$)).toEqual({ folder: '', files: [] })
-  expect((await sessionFiles(disk(files, { transcriptPath: '/home/me/.claude/projects/-repo/now.jsonl' }).$)).folder).toBe('/home/me/.claude/projects')
-  expect((await sessionFiles(disk({}).$)).files).toEqual([])
+  for (const transcriptPath of ['', 'now.jsonl', 'C:\\Users\\me\\Desktop\\now.jsonl', '/home/me/projects.jsonl']) expect(await sessionFiles(disk(files), transcriptPath)).toEqual({ folder: '', files: [] })
+  expect((await sessionFiles(disk(files), '/home/me/.claude/projects/-repo/now.jsonl')).folder).toBe('/home/me/.claude/projects')
+  expect((await sessionFiles(disk({}), NOW)).files).toEqual([])
 })
