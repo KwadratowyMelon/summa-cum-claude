@@ -11,7 +11,7 @@
   - `prompt`: what you send
   - `cmd`: slash commands
   - `tool:X`: a call of tool X
-  - `shell`: a Bash or PowerShell command and its result
+  - `terminal`: a Bash or PowerShell command and its result
   - `git`: the structured git result of a shell call (commit, push, merge, rebase, PR). A quiet run (`-q`) leaves no such result, so there the command itself counts
   - `turn`: the end of a turn (duration, tokens, model)
   - `says`: what Claude writes in the main conversation, checked only where it holds one of a short list of phrases
@@ -138,7 +138,7 @@
 | Speedrun | Commit within 2 minutes of starting a session | 10 | Any% glitchless. | git, session |
 | Marathon | 42 turns longer than 30 minutes | 25 | Pace yourself, Claude. | turn |
 | Ultramarathon | 25 turns longer than 2 hours | 50 | Bring snacks next time. | turn |
-| Watching Paint Dry | 100 commands that each run over 10 minutes | 10 | Riveting. | shell |
+| Watching Paint Dry | 100 commands that each run over 10 minutes | 10 | Riveting. | terminal |
 | Friday Deploy | Push on a Friday after 4 p.m. | 25 🔒 | Bold. Very bold. | git, clock |
 | Cinderella | Send a prompt at exactly midnight | 10 🔒 | Your code turns back into a pumpkin. | clock |
 | 1337 | Send a prompt at 13:37 | 10 🔒 | Elite timing. | clock |
@@ -155,23 +155,23 @@
 
 | Achievement | Unlock when | Points | Flavor | Source |
 |---|---|---|---|---|
-| Hello, Terminal | Claude runs its first shell command | 10 | Into the shell we go. | shell |
-| Terminal Velocity | 10,000 shell commands | 25 | Picking up speed. | shell |
-| Shell Yeah | 50,000 shell commands | 100 | The terminal is home now. | shell |
-| Status Anxiety | Run `git status` 2,500 times | 25 | Still clean. Still clean. Still clean. | shell |
-| Are We There Yet? | List a directory 5,000 times | 25 | Same files as last time. | shell |
-| Heavier Than a Black Hole | 100 JavaScript package installs | 25 | node_modules has its own gravity now. | shell |
-| Pip Pip Hooray | 50 Python package installs | 25 | Cheerio, dependencies. | shell |
-| It Works in My Container | 1,000 docker commands | 25 | Then ship the whole machine. | shell |
-| Curl Up | 1,000 curl or wget calls | 25 | Cozy little requests. | shell |
-| Make Believe | Run `make` 250 times | 10 | Still undefeated since 1976. | shell |
-| Red to Green | Tests fail, then pass, in the same session, 10 times | 25 | The most satisfying color change. | shell |
-| Green Thumb | 500 passing test runs | 50 | Your tests are thriving. | shell |
-| Multitasker | Run 500 commands in the background | 25 | Juggling, but with processes. | shell |
-| Works on My Machine | A failed command passes on retry, with nothing changed | 25 🔒 | Flaky? Never heard of it. | shell |
-| Definition of Insanity | The same command fails 3 times in a row | 10 🔒 | Fourth time's the charm. | shell |
-| Living Dangerously | Claude runs `rm -rf` | 10 🔒 | It was just node_modules. Right? RIGHT? | shell |
-| How Do I Exit Vim? | Claude tries to open vim, nano or emacs | 10 🔒 | Nobody knows. Nobody has ever known. | shell |
+| Hello, Terminal | Claude runs its first shell command | 10 | Into the shell we go. | terminal |
+| Terminal Velocity | 10,000 shell commands | 25 | Picking up speed. | terminal |
+| Shell Yeah | 50,000 shell commands | 100 | The terminal is home now. | terminal |
+| Status Anxiety | Run `git status` 2,500 times | 25 | Still clean. Still clean. Still clean. | terminal |
+| Are We There Yet? | List a directory 5,000 times | 25 | Same files as last time. | terminal |
+| Heavier Than a Black Hole | 100 JavaScript package installs | 25 | node_modules has its own gravity now. | terminal |
+| Pip Pip Hooray | 50 Python package installs | 25 | Cheerio, dependencies. | terminal |
+| It Works in My Container | 1,000 docker commands | 25 | Then ship the whole machine. | terminal |
+| Curl Up | 1,000 curl or wget calls | 25 | Cozy little requests. | terminal |
+| Make Believe | Run `make` 250 times | 10 | Still undefeated since 1976. | terminal |
+| Red to Green | Tests fail, then pass, in the same session, 10 times | 25 | The most satisfying color change. | terminal |
+| Green Thumb | 500 passing test runs | 50 | Your tests are thriving. | terminal |
+| Multitasker | Run 500 commands in the background | 25 | Juggling, but with processes. | terminal |
+| Works on My Machine | A failed command passes on retry, with nothing changed | 25 🔒 | Flaky? Never heard of it. | terminal |
+| Definition of Insanity | The same command fails 3 times in a row | 10 🔒 | Fourth time's the charm. | terminal |
+| Living Dangerously | Claude runs `rm -rf` | 10 🔒 | It was just node_modules. Right? RIGHT? | terminal |
+| How Do I Exit Vim? | Claude tries to open vim, nano or emacs | 10 🔒 | Nobody knows. Nobody has ever known. | terminal |
 
 ## 🌿 Version Control Freak
 
@@ -183,21 +183,21 @@
 | The Historian | 10,000 commits | 100 | Your git log needs its own library. | git |
 | Shipping Department | 500 pushes | 25 | Another one out the door. | git |
 | Fleet Admiral | 2,500 pushes | 100 | The fleet sails at dawn. | git |
-| Day Zero | Start a new repository with `git init` | 10 | Every great project starts empty. | shell |
-| Branching Out | Create 50 branches | 25 | Trying new things. Good for you. | shell |
+| Day Zero | Start a new repository with `git init` | 10 | Every great project starts empty. | terminal |
+| Branching Out | Create 50 branches | 25 | Trying new things. Good for you. | terminal |
 | Rewriting History | Rebase 10 times | 25 | The past is just a draft. | git |
 | Peacemaker | Resolve 10 merge conflicts | 25 | `<<<<<<<` no more. | tool:Edit |
-| Squirrel Mode | `git stash` 25 times | 10 | Saving some for winter. | shell |
-| Undo, Undo, Undo | 25 reverts or resets | 25 | Ctrl+Z, but for grown-ups. | shell |
-| Who Wrote This?! | `git blame` 10 times | 10 | (It was you. It's always you.) | shell |
+| Squirrel Mode | `git stash` 25 times | 10 | Saving some for winter. | terminal |
+| Undo, Undo, Undo | 25 reverts or resets | 25 | Ctrl+Z, but for grown-ups. | terminal |
+| Who Wrote This?! | `git blame` 10 times | 10 | (It was you. It's always you.) | terminal |
 | Cherry Picker | Cherry-pick 5 commits | 10 | Only the ripest commits. | git |
-| Tag, You're It | Create a release tag | 10 | Version one-point-oh-no. | shell |
+| Tag, You're It | Create a release tag | 10 | Version one-point-oh-no. | terminal |
 | Please Review | Open your first pull request | 10 | Be gentle. | git |
 | It's Merged! | Merge 100 pull requests | 25 | Ship it, for real this time. | git |
 | PR Machine | Open 250 pull requests | 50 | Reviewers fear you. | git |
-| Multiverse | Work in 25 git worktrees | 25 | In another timeline, this one passed CI. | tool:EnterWorktree, shell, session |
+| Multiverse | Work in 25 git worktrees | 25 | In another timeline, this one passed CI. | tool:EnterWorktree, terminal, session |
 | Second Thoughts | Amend 25 commits | 10 🔒 | Nobody saw that typo. Nobody. | git |
-| Force of Habit | Force-push 10 times | 10 🔒 | Your teammates have entered the chat. | shell |
+| Force of Habit | Force-push 10 times | 10 🔒 | Your teammates have entered the chat. | terminal |
 
 ## 🧰 Handiwork
 

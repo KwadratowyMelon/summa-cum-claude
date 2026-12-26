@@ -2,18 +2,22 @@
 // time, and plays what's in them to track.ts. Only once the person has said yes (/achievements scan). Text is matched
 // and thrown away here too.
 
-import type { EngineInterface, FsEntry } from 'claude-code'
+import type { FsEntry } from 'claude-code'
 
 import { Game } from './profile'
 import * as track from './track'
 import { REMARKS } from './words'
 
-type $ = EngineInterface
-
+/** What it reads the files with. */
+export type Disk = {
+  list(folder: string): Promise<readonly FsEntry[]>
+  read(path: string, piece: { offset: number; length: number }): Promise<string>
+}
 export type SessionFile = { path: string; size: number; mtimeMs: number }
 
-const TOKENS = ['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens'] as const
-type Usage = Partial<Record<(typeof TOKENS)[number], number>>
+// The semicolons show the plugin directory's check where these two end.
+const TOKENS = ['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens'] as const;
+type Usage = Partial<Record<(typeof TOKENS)[number], number>>;
 type Block = { type: string; text?: string; id?: string; name?: string; input?: object; tool_use_id?: string; content?: unknown; is_error?: boolean }
 
 /** A line of a session file, as far as it's read here. */
@@ -51,27 +55,27 @@ type Row = {
 // ---- the files ------------------------------------------------------------------------------
 
 /** What's in a folder; nothing where there is none, or none for us to read. */
-function list($: $, folder: string): Promise<FsEntry[]> {
-  return $.fs.list(folder).catch(() => [])
+function list(disk: Disk, folder: string): Promise<readonly FsEntry[]> {
+  return disk.list(folder).catch(() => [])
 }
 
 /** The sessions of a project's folder, or, looking all the way down, what subagents left under a session's. */
-async function filesIn($: $, folder: string, isDeep = false): Promise<SessionFile[]> {
+async function filesIn(disk: Disk, folder: string, isDeep = false): Promise<SessionFile[]> {
   const found: SessionFile[] = []
-  for (const { name, kind, size, mtimeMs } of await list($, folder)) {
+  for (const { name, kind, size, mtimeMs } of await list(disk, folder)) {
     const path = `${folder}/${name}`
     if (kind === 'file' && name.endsWith('.jsonl') && (!isDeep || name.startsWith('agent-'))) found.push({ path, size, mtimeMs })
-    if (kind === 'dir' && isDeep) found.push(...(await filesIn($, path, true)))
+    if (kind === 'dir' && isDeep) found.push(...(await filesIn(disk, path, true)))
   }
   return found
 }
 
 /** Every session that Claude Code still has a file of, the oldest first. They lie in a folder per project, this one's among them. */
-export async function sessionFiles($: $): Promise<{ folder: string; files: SessionFile[] }> {
-  const folder = /^(.+[\\/]projects)[\\/][^\\/]+[\\/][^\\/]+$/.exec((await $.session.info()).transcriptPath)?.[1]
+export async function sessionFiles(disk: Disk, transcriptPath: string): Promise<{ folder: string; files: SessionFile[] }> {
+  const folder = /^(.+[\\/]projects)[\\/][^\\/]+[\\/][^\\/]+$/.exec(transcriptPath)?.[1]
   if (!folder) return { folder: '', files: [] } // this session leaves none here
   const files: SessionFile[] = []
-  for (const { name, kind } of await list($, folder)) if (kind === 'dir') files.push(...(await filesIn($, `${folder}/${name}`)))
+  for (const { name, kind } of await list(disk, folder)) if (kind === 'dir') files.push(...(await filesIn(disk, `${folder}/${name}`)))
   return { folder, files: files.sort((a, b) => a.mtimeMs - b.mtimeMs) }
 }
 
@@ -98,10 +102,10 @@ function parse(line: string): Row[] {
 }
 
 /** A file's rows. Between two pieces everything else gets its turn. */
-async function* pieces($: $, { path, size }: SessionFile): AsyncGenerator<Row[]> {
+async function* pieces(disk: Disk, { path, size }: SessionFile): AsyncGenerator<Row[]> {
   let rest = ''
   for (let offset = 0; offset < size; offset += PIECE) {
-    const piece = await $.fs.read(path, { offset, length: PIECE }).catch(() => '') // gone by now, or not for us to read
+    const piece = await disk.read(path, { offset, length: PIECE }).catch(() => '') // gone by now, or not for us to read
     const lines = (rest + piece).split('\n') // a cut through a letter spoils that letter, never the line around it
     rest = lines.pop()!
     yield lines.flatMap(parse)
@@ -110,11 +114,11 @@ async function* pieces($: $, { path, size }: SessionFile): AsyncGenerator<Row[]>
 }
 
 /** The rows of a session's subagents by time, each one's last row marked. */
-async function agentRows($: $, session: SessionFile): Promise<Row[]> {
+async function agentRows(disk: Disk, session: SessionFile): Promise<Row[]> {
   const all: Row[] = []
-  for (const file of await filesIn($, `${session.path.slice(0, -'.jsonl'.length)}/subagents`, true)) {
+  for (const file of await filesIn(disk, `${session.path.slice(0, -'.jsonl'.length)}/subagents`, true)) {
     const rows: Row[] = []
-    for await (const piece of pieces($, file)) rows.push(...piece)
+    for await (const piece of pieces(disk, file)) rows.push(...piece)
     rows.forEach((row, i) => {
       row.at = Math.max(row.at, rows[i - 1]?.at ?? 0) // some are written down late
       row.isLast = rows[i + 1]?.isStart ?? true
@@ -278,13 +282,13 @@ function player(past: Game, until: number) {
 }
 
 /** What these sessions would have counted up to `until`, in a game of its own. Whatever can't be read is skipped. */
-export async function countPast($: $, files: readonly SessionFile[], until: number): Promise<Game> {
+export async function countPast(disk: Disk, files: readonly SessionFile[], until: number): Promise<Game> {
   const past = new Game(until)
   /** A session that was forked starts with a copy of the other one's rows. */
   const seen = new Set<string>()
   for (const file of files) {
     const { play, end } = player(past, until)
-    const agents = await agentRows($, file)
+    const agents = await agentRows(disk, file)
     let next = 0
     let isFork = false
     const feed = (row: Row) => {
@@ -297,7 +301,7 @@ export async function countPast($: $, files: readonly SessionFile[], until: numb
         } catch {} // not what this version knows
       }
     }
-    for await (const rows of pieces($, file)) {
+    for await (const rows of pieces(disk, file)) {
       for (const row of rows) {
         while (row.type !== 'system' && next < agents.length && agents[next]!.at < row.at) feed(agents[next++]!)
         if (!row.isSidechain) feed(row) // ponytail: old versions wrote what subagents did in here too, and that isn't counted
