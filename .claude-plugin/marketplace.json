@@ -1,0 +1,6 @@
+{
+  "name": "summa-cum-claude",
+  "description": "Game-style achievements for Claude Code.",
+  "owner": { "name": "KwadratowyMelon" },
+  "plugins": [{ "name": "achievements", "source": "./" }]
+}

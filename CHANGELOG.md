@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.1.0 (not released yet)
+
+The first version. It needs Claude Code 2.1.337 or newer.
+
+- 201 achievements in 13 categories, 47 of them secret.
+- Points, and ranks from Bronze to Legend.
+- A popup for every unlock, animated, plain or off.
+- Your rank under the prompt box. A click opens the trophy case.
+- The trophy case, `/achievements`: a page for each category, your stats and the options. Dark, or in Claude's own colors.
+- `/achievements scan` counts your past sessions, once you say yes.
+- `/achievements share` makes a trophy card to paste anywhere.
+- Your "please", "why" and "it still doesn't work" count in about 30 languages.
