@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 (2026-12-28)
+
+- `/achievements` as the very first thing in a new session waits for your saved trophies. It could show a beginner's numbers before.
+- `/achievements reset` stops your first scan too, if that's still running in another session. It could leave numbers that were too low.
+- A session that's still open keeps what a newer version of the mod has saved, from this version on.
+
 ## 0.1.2 (2026-12-26)
 
 - A slash command counts as it starts, not once it's over. If its panel stays open, as with `/help`, a plain toast comes up on top of it.

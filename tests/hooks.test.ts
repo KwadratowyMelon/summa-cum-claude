@@ -339,6 +339,30 @@ test('a save that lost a race merges what the other session saved', async ($, on
   expect(w.profile().unlocked['hello-terminal']).toBe(9)
 })
 
+test('a field that a later version added outlives a save by this one, but not a reset', async ($, on) => {
+  const w = world(on, { ...ANY_HOUR, sets: { 'opt.widget': ['Off'] } })
+  const clock = mock.clock(on)
+  await $.session.start(START_APP)
+  await clock.settle()
+
+  // Another session, on that version already, saves in between.
+  const other = w.profile()
+  const quests = { daily: ['ship it', 4], done: null }
+  w.store.set('profile', { value: { ...other, quests, stats: { ...other.stats, junk: 'x' } }, version: 2 })
+
+  await $.prompt.submit({ ...PROMPT, text: 'one more' })
+  await $.turn.complete({ ...TURN, answer: 'Done.' })
+  await clock.settle()
+  expect(w.profile()).toMatchObject({ quests, stats: { prompts: 6 } })
+  expect(w.profile().stats).not.toHaveProperty('junk') // what this version knows is still cleaned
+
+  w.said = 'Delete everything'
+  await $.command.run(achievements('reset'))
+  await clock.settle()
+  expect(w.profile()).not.toHaveProperty('quests')
+  expect(w.profile().sets).toEqual({ 'opt.widget': ['Off'] })
+})
+
 test('a failed save writes nothing and the next one takes its counts', async ($, on) => {
   const w = world(on, ANY_HOUR)
   const clock = mock.clock(on)
@@ -913,6 +937,34 @@ test('a scan adds nothing once its starting point is gone, and the next one is r
   await clock.settle()
   expect(w.profile().stats).toMatchObject({ prompts: 8, reads: 8, scans: 2 })
   expect(w.profile().unlocked).toHaveProperty('seven-days-straight')
+})
+
+test('a reset in another session during the first scan: this one adds nothing and says to try again', async ($, on) => {
+  const w = world(on, ANY_HOUR)
+  w.files = { 'repo/a.jsonl': pastSession(3) }
+  w.said = 'Read them'
+  const clock = mock.clock(on)
+  await $.session.start(START)
+  await clock.settle()
+
+  let read = () => {}
+  w.reading = new Promise(done => (read = done))
+  await $.command.run(achievements('scan'))
+  await clock.settle()
+  const { value, version } = w.store.get('profile') as { value: Profile; version: number }
+  const fresh = restart(value, 1)
+  w.store.set('profile', { value: fresh, version: version + 1 })
+  read()
+  await clock.settle()
+  expect(w.logs).toEqual([NOT_NOW])
+  expect(w.profile().stats).toEqual(fresh.stats)
+})
+
+test('/achievements as the first thing in a new session waits for the saved profile', async ($, on) => {
+  world(on, { ...VETERAN, days: { last: '2025-12-20', streak: 1, best: 45 } })
+  mock.clock(on)
+  await $.session.start(START)
+  expect((await $.command.run(achievements('share'))).text).toContain('Best streak: 45 days')
 })
 
 test('/achievements scan where there is nothing to read: it says so and asks nothing', async ($, on) => {

@@ -5,7 +5,7 @@ import { BY_ID, BY_STAT, CATALOG, FAMILIES, points, type Achievement, type View 
 import { scratch, type Scratch, type Tally } from './track'
 
 export const PROFILE = 'profile'
-export const VERSION = '0.1.2'
+export const VERSION = '0.1.3'
 /** How long a toast stays up. Also how long after an Enter the person is taken to be there, so they see the next one. */
 export const TOAST_MS = 10_000
 
@@ -54,6 +54,7 @@ export function read(value: unknown): Profile | null | undefined {
   const sets: Record<string, string[]> = {}
   for (const [k, list] of Object.entries(record(v.sets))) if (Array.isArray(list)) sets[k] = list.filter(x => typeof x === 'string')
   return {
+    ...v, // what a later version added stays as it is, or this session's next save would wipe it
     schema: 1,
     stats: numbers(v.stats),
     sets,

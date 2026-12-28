@@ -196,14 +196,14 @@ async function recall($: EngineInterface, files: readonly SessionFile[]): Promis
   const { mine, had, until } = await inLine(async () => {
     if (!(await refresh($))) throw again
     // What another session did in the last few seconds may not be saved yet, so that isn't past.
-    return { mine: g, had: merge(g.base, g.snapshot()).stats, until: Date.now() - 5000 }
+    return { mine: g, had: merge(g.base, g.snapshot()), until: Date.now() - 5000 }
   })
   const past = await countPast(disk($), files, until)
   return inLine(async () => {
     // Started all over meanwhile, or another session has counted them: `had` no longer holds.
-    if (!(await refresh($)) || g !== mine || g.stat('scans') !== (had.scans ?? 0)) throw again
+    if (!(await refresh($)) || g !== mine || g.base.meta.installedAt !== had.meta.installedAt || g.stat('scans') !== (had.stats.scans ?? 0)) throw again
     const before = count(g.unlocked)
-    g.recall(past, had)
+    g.recall(past, had.stats)
     g.add('scans')
     g.check()
     await flush($, false).catch(() => {}) // the next save makes up for it
@@ -344,6 +344,7 @@ export const register: Register = on => {
 
   on('command.run', { command: 'achievements' }, async ($, e) => {
     const answer = (text: string) => ({ text, isTextDisplayOnly: true as const })
+    if (g.version < 0) await save($, true) // the first thing in a new session, it can be ahead of the profile's first read
     if (isCloud) return answer('Cloud sessions start from nothing every time, so your trophies would not last here. Achievements count on your own computer.')
     const ask = e.args.trim().toLowerCase()
     if (ask === 'share') return answer(`${(await share($)) ? 'Copied, so paste it anywhere:\n\n' : ''}${shareText(g)}`)
